@@ -33,12 +33,18 @@ function update_script() {
     exit
   fi
 
-  if check_for_gh_release "llama-cpp" "ggml-org/llama.cpp"; then
+  LLAMA_TAG="$(curl -fsSL "https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=30" | grep -oE '"tag_name": *"b[0-9]+"' | head -n1 | grep -oE 'b[0-9]+')"
+  if [[ -z "$LLAMA_TAG" ]]; then
+    msg_error "Could not determine the latest llama.cpp build tag"
+    exit
+  fi
+
+  if [[ "$(cat ~/.llama-cpp 2>/dev/null)" != *"$LLAMA_TAG"* ]]; then
     msg_info "Stopping Service"
     systemctl stop qwen4
     msg_ok "Stopped Service"
 
-    CLEAN_INSTALL=1 fetch_and_deploy_gh_release "llama-cpp" "ggml-org/llama.cpp" "prebuild" "latest" "/opt/llama.cpp" "llama-*-bin-ubuntu-vulkan-x64.tar.gz"
+    CLEAN_INSTALL=1 fetch_and_deploy_gh_release "llama-cpp" "ggml-org/llama.cpp" "prebuild" "$LLAMA_TAG" "/opt/llama.cpp" "llama-${LLAMA_TAG}-bin-ubuntu-vulkan-x64.tar.gz"
 
     msg_info "Starting Service"
     systemctl start qwen4

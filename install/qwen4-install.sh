@@ -29,7 +29,12 @@ $STD apt install -y \
   vulkan-tools
 msg_ok "Installed Dependencies"
 
-fetch_and_deploy_gh_release "llama-cpp" "ggml-org/llama.cpp" "prebuild" "latest" "/opt/llama.cpp" "llama-*-bin-ubuntu-vulkan-x64.tar.gz"
+LLAMA_TAG="$(curl -fsSL "https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=30" | grep -oE '"tag_name": *"b[0-9]+"' | head -n1 | grep -oE 'b[0-9]+')"
+if [[ -z "$LLAMA_TAG" ]]; then
+  msg_error "Could not determine the latest llama.cpp build tag"
+  exit 1
+fi
+fetch_and_deploy_gh_release "llama-cpp" "ggml-org/llama.cpp" "prebuild" "$LLAMA_TAG" "/opt/llama.cpp" "llama-${LLAMA_TAG}-bin-ubuntu-vulkan-x64.tar.gz"
 
 msg_info "Checking Vulkan"
 if vulkaninfo --summary 2>/dev/null | grep -qi "deviceName"; then
